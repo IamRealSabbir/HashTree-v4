@@ -5110,54 +5110,55 @@
                     return false;
                 }
 
-                let startY = 0;
                 let lastY = 0;
+
+                function getScrollInfo() {
+                    const scroller = document.scrollingElement || document.documentElement || document.body;
+                    const scrollTop = scroller.scrollTop || 0;
+                    const clientHeight = scroller.clientHeight || window.innerHeight || 0;
+                    const scrollHeight = scroller.scrollHeight || Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || 0);
+                    return { scroller, scrollTop, clientHeight, scrollHeight };
+                }
 
                 document.addEventListener('touchstart', function(e){
                     if (!e.touches || e.touches.length !== 1) return;
-                    startY = e.touches[0].clientY;
-                    lastY = startY;
+                    lastY = e.touches[0].clientY;
                 }, { passive: true, capture: true });
 
                 document.addEventListener('touchmove', function(e){
                     if (!e.touches || e.touches.length !== 1) return;
                     if (!e.target) return;
 
-                    // Allow interactions inside inputs / editable regions
                     if (isEditable(e.target) || (e.target.closest && e.target.closest('input,textarea,[contenteditable]'))) return;
 
                     const curY = e.touches[0].clientY;
                     const delta = curY - lastY;
                     lastY = curY;
 
-                    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-                    const clientHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-                    const scrollHeight = Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || window.innerHeight || 0);
+                    const { scrollTop, clientHeight, scrollHeight } = getScrollInfo();
 
-                    // At the very top and trying to pull down → block it
-                    if (scrollTop === 0 && delta > 0) {
+                    const atTop = scrollTop <= 1;
+                    const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
+
+                    if (atTop && delta > 0) {
                         e.preventDefault();
                         return;
                     }
-
-                    // At or past the bottom and trying to pull up → block it
-                    const isAtBottom = scrollTop + clientHeight >= scrollHeight - 2;
-                    if (isAtBottom && delta < 0) {
+                    if (atBottom && delta < 0) {
                         e.preventDefault();
                         return;
                     }
                 }, { passive: false, capture: true });
 
-                // Also block wheel events (mouse scroll overscroll on Android browsers/emulators)
                 document.addEventListener('wheel', function(e){
                     if (!e.target) return;
                     if (isEditable(e.target) || (e.target.closest && e.target.closest('input,textarea,[contenteditable]'))) return;
 
-                    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-                    const clientHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-                    const scrollHeight = Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || window.innerHeight || 0);
+                    const { scrollTop, clientHeight, scrollHeight } = getScrollInfo();
+                    const atTop = scrollTop <= 1;
+                    const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
 
-                    if ((scrollTop === 0 && e.deltaY < 0) || (scrollTop + clientHeight >= scrollHeight - 2 && e.deltaY > 0)) {
+                    if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
                         e.preventDefault();
                     }
                 }, { passive: false, capture: true });
